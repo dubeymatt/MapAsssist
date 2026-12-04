@@ -3,6 +3,7 @@ package com.example.mapasssist
 import android.content.Context
 import android.util.Base64
 import com.example.mapasssist.data.AppDatabase
+import com.example.mapasssist.data.DncEntryCodec
 import com.example.mapasssist.data.TextFile
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -340,8 +341,23 @@ object FirebaseSharedLibrary {
         }
     }
     private fun memberMap(name: String?, email: String?, role: String) = mapOf("name" to name.orEmpty(), "email" to email.orEmpty(), "role" to role)
-    private fun cardMap(card: TextFile) = mapOf("title" to card.title, "content" to card.content, "mapNo" to card.mapNo, "entriesJson" to card.entriesJson, "lastModified" to card.lastModified)
-    private fun cardFrom(doc: DocumentSnapshot): TextFile? = doc.getString("mapNo")?.let { TextFile(title = doc.getString("title").orEmpty(), content = doc.getString("content").orEmpty(), mapNo = it, entriesJson = doc.getString("entriesJson").orEmpty().ifBlank { "[]" }, lastModified = doc.getLong("lastModified") ?: 0L) }
+    private fun cardMap(card: TextFile) = mapOf(
+        "title" to card.title,
+        "content" to card.content,
+        "mapNo" to card.mapNo,
+        "entriesJson" to DncEntryCodec.encode(DncEntryCodec.decode(card.entriesJson)),
+        "lastModified" to card.lastModified
+    )
+    private fun cardFrom(doc: DocumentSnapshot): TextFile? = doc.getString("mapNo")?.let {
+        val entries = doc.getString("entriesJson").orEmpty().ifBlank { "[]" }
+        TextFile(
+            title = doc.getString("title").orEmpty(),
+            content = doc.getString("content").orEmpty(),
+            mapNo = it,
+            entriesJson = DncEntryCodec.encode(DncEntryCodec.decode(entries)),
+            lastModified = doc.getLong("lastModified") ?: 0L
+        )
+    }
     private fun assignmentMap(value: LedgerAssignment) = mapOf("mapNo" to value.mapNo, "title" to value.cardTitle, "assignedTo" to value.assignedTo, "assignedOn" to value.assignedOn, "returnedOn" to value.returnedOn, "notes" to value.notes)
     private fun assignmentFrom(map: Map<*, *>): LedgerAssignment? {
         val mapNo = map["mapNo"] as? String ?: return null

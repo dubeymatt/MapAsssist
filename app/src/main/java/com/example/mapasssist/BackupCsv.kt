@@ -2,6 +2,7 @@ package com.example.mapasssist
 
 import com.example.mapasssist.data.DncEntry
 import com.example.mapasssist.data.DncEntryCodec
+import com.example.mapasssist.data.DncDate
 import com.example.mapasssist.data.TextFile
 
 object BackupCsv {
@@ -25,7 +26,7 @@ object BackupCsv {
                 appendLine(
                     listOf(
                         if (index == 0) "${file.mapNo} - ${file.title}" else "",
-                        normalizeDate(row.date).replace('/', '.'),
+                        DncDate.forSpreadsheet(row.date),
                         row.address,
                         row.supportingInformation
                     ).joinToString(",") { csv(it) }
@@ -155,7 +156,7 @@ object BackupCsv {
                 }
                 val key = active ?: error("Missing DNC Card")
                 grouped.getOrPut(key) { mutableListOf() } += DncEntry(
-                    importedDate(columns.getOrElse(1) { "" }),
+                    DncDate.normalize(columns.getOrElse(1) { "" }),
                     columns.getOrElse(2) { "" },
                     columns.getOrElse(3) { "" }
                 )
@@ -167,20 +168,9 @@ object BackupCsv {
     }
 
     private fun csv(value: String) = "\"${value.replace("\"", "\"\"")}\""
-    private fun normalizeDate(value: String): String {
-        val match = Regex("(0?[1-9]|1[0-2])[/.-](\\d{2,4})").find(value) ?: return value
-        return "%02d/%02d".format(match.groupValues[1].toInt(), match.groupValues[2].takeLast(2).toInt())
-    }
-
     private fun ledgerDateSortKey(value: String): String {
         val parts = value.trim().split('/')
         return if (parts.size == 3) "${parts[2].padStart(4, '0')}${parts[1].padStart(2, '0')}${parts[0].padStart(2, '0')}" else value
-    }
-
-    private fun importedDate(value: String): String {
-        val text = value.trim()
-        val date = if (text.startsWith("=\"") && text.endsWith("\"") && text.length >= 4) text.substring(2, text.length - 1) else text
-        return date.replace('.', '/').take(5)
     }
 
     private fun parseRecords(text: String): List<List<String>> {

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.Toast
 import android.graphics.BitmapFactory
 import androidx.activity.result.contract.ActivityResultContracts
@@ -571,6 +572,13 @@ class SettingsFragment : Fragment() {
         binding.sharedHostActions.visibility = if (configured) View.VISIBLE else View.GONE
         binding.sharedInviteButton.visibility = if (isHost) View.VISIBLE else View.GONE
         binding.sharedMembersButton.visibility = if (configured) View.VISIBLE else View.GONE
+        // Guests see Members as the sole action in this row. Remove the gap
+        // reserved for the host-only Share button so it lines up exactly with
+        // the full-width Sync shared library button above.
+        (binding.sharedMembersButton.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+            params.marginStart = if (isHost) (6 * resources.displayMetrics.density).toInt() else 0
+            binding.sharedMembersButton.layoutParams = params
+        }
         binding.sharedTransferHelpButton.visibility = if (configured && isHost) View.VISIBLE else View.GONE
         binding.sharedTransferHelpButton.text = "Manage library"
         binding.createSharedLibraryButton.visibility = if (!configured) View.VISIBLE else View.GONE
@@ -681,8 +689,6 @@ class SettingsFragment : Fragment() {
         ?.bufferedReader()
         ?.use { BackupCsv.parseBundle(it.readText()) }
         ?: error("No data")
-    private fun normalizeDate(value: String): String { val match = Regex("(0?[1-9]|1[0-2])[/.-](\\d{2,4})").find(value) ?: return value; return "%02d/%02d".format(match.groupValues[1].toInt(), match.groupValues[2].takeLast(2).toInt()) }
-    private fun importedDate(value: String): String { val text = value.trim(); val date = if (text.startsWith("=\"") && text.endsWith("\"") && text.length >= 4) text.substring(2, text.length - 1) else text; return date.replace('.', '/').take(5) }
     private fun parseCsvRecords(text: String): List<List<String>> { val records = mutableListOf<List<String>>(); var row = mutableListOf<String>(); val cell = StringBuilder(); var quote = false; var i = 0; while (i < text.length) { val c = text[i]; when { c == '"' && quote && i + 1 < text.length && text[i + 1] == '"' -> { cell.append(c); i++ }; c == '"' -> quote = !quote; c == ',' && !quote -> { row += cell.toString(); cell.clear() }; (c == '\n' || c == '\r') && !quote -> { if (c == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++; row += cell.toString(); cell.clear(); records += row; row = mutableListOf() }; else -> cell.append(c) }; i++ }; if (cell.isNotEmpty() || row.isNotEmpty()) { row += cell.toString(); records += row }; return records }
     override fun onSaveInstanceState(outState: Bundle) { outState.putInt("settings_scroll_y", _binding?.root?.scrollY ?: restoreScrollY); super.onSaveInstanceState(outState) }
     override fun onDestroyView() { super.onDestroyView(); _binding = null }

@@ -16,6 +16,7 @@ import androidx.core.content.FileProvider
 import com.example.mapasssist.data.DncEntry
 import com.example.mapasssist.data.DncEntryCodec
 import com.example.mapasssist.data.TextFile
+import com.example.mapasssist.data.DncDate
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -156,7 +157,7 @@ object DncImageExporter {
             paint.color = Color.rgb(23, 33, 29)
             paint.textSize = CELL_FONT_SIZE
             paint.textAlign = Paint.Align.CENTER
-            drawLines(canvas, paint, listOf(pngDate(row.entry.date)), DATE_CENTER_X, y, row.height)
+            drawLines(canvas, paint, listOf(DncDate.normalize(row.entry.date)), DATE_CENTER_X, y, row.height)
             paint.textAlign = Paint.Align.LEFT
             drawLines(canvas, paint, row.addressLines, ADDRESS_X, y, row.height)
             drawLines(canvas, paint, row.supportingLines, SUPPORTING_X, y, row.height)
@@ -226,11 +227,6 @@ object DncImageExporter {
         MediaStore.Downloads.EXTERNAL_CONTENT_URI
     } else {
         MediaStore.Files.getContentUri("external")
-    }
-
-    private fun pngDate(value: String): String {
-        val match = Regex("(0?[1-9]|1[0-2])[/.-](\\d{2,4})").find(value) ?: return value
-        return "%02d/%02d".format(match.groupValues[1].toInt(), match.groupValues[2].takeLast(2).toInt())
     }
 
     private data class RenderedRow(

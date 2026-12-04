@@ -147,7 +147,7 @@ class MapDncPrintDocumentAdapter(
                 val lines = max(1, max(address.size, info.size))
                 val rowHeight = max(11f, lines * lineHeight + 2f)
                 if (y + rowHeight > bottom && index > 0) break
-                drawRow(canvas, paint, entry.date, address, info, left, dateRight, addressRight, right, y, rowHeight, lineHeight)
+                drawRow(canvas, paint, com.example.mapasssist.data.DncDate.normalize(entry.date), address, info, left, dateRight, addressRight, right, y, rowHeight, lineHeight)
                 y += rowHeight
                 index++
             }

@@ -18,6 +18,7 @@ import android.content.res.ColorStateList
 import androidx.core.content.ContextCompat
 import com.example.mapasssist.data.DncEntry
 import com.example.mapasssist.data.DncEntryCodec
+import com.example.mapasssist.data.DncDate
 import com.example.mapasssist.data.TextFile
 import com.example.mapasssist.data.TextFileViewModel
 import com.example.mapasssist.databinding.FragmentSecondBinding
@@ -82,7 +83,7 @@ class SecondFragment : Fragment() {
         val info = android.widget.EditText(requireContext()).apply { hint = "Supporting information" }
         val form = android.widget.LinearLayout(requireContext()).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 0, 48, 0); addView(date); addView(address); addView(info) }
         MaterialAlertDialogBuilder(requireContext()).setTitle("Add DNC entry").setView(form).setNegativeButton("Cancel", null).setPositiveButton("Add") { _, _ ->
-            val value = date.text.toString(); if (value.isBlank()) Toast.makeText(requireContext(), "DNC was not added: enter a date", Toast.LENGTH_SHORT).show() else if (!value.matches(Regex("(0[1-9]|1[0-2])/\\d{2}"))) Toast.makeText(requireContext(), "DNC was not added: date must be MM/YY", Toast.LENGTH_SHORT).show() else { entries += DncEntry(value, address.text.toString(), info.text.toString()); adapter.notifyItemInserted(entries.lastIndex); autoSave(); Toast.makeText(requireContext(), "DNC added", Toast.LENGTH_SHORT).show() }
+            val value = date.text.toString(); if (value.isBlank()) Toast.makeText(requireContext(), "DNC was not added: enter a date", Toast.LENGTH_SHORT).show() else if (!DncDate.isValid(value)) Toast.makeText(requireContext(), "DNC was not added: date must be MM/YY", Toast.LENGTH_SHORT).show() else { entries += DncEntry(DncDate.normalize(value), address.text.toString(), info.text.toString()); adapter.notifyItemInserted(entries.lastIndex); autoSave(); Toast.makeText(requireContext(), "DNC added", Toast.LENGTH_SHORT).show() }
         }.show()
     }
     private fun setEntryEditMode(adapter: DncEntryAdapter, enabled: Boolean) {
@@ -126,15 +127,15 @@ class SecondFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext()).setTitle("Edit DNC entry").setView(form).setNegativeButton("Cancel", null).setPositiveButton("Update") { _, _ ->
             val value = date.text.toString()
             if (value.isBlank()) Toast.makeText(requireContext(), "DNC was not updated: enter a date", Toast.LENGTH_SHORT).show()
-            else if (!value.matches(Regex("(0[1-9]|1[0-2])/\\d{2}"))) Toast.makeText(requireContext(), "DNC was not updated: date must be MM/YY", Toast.LENGTH_SHORT).show()
-            else { adapter.updateEntry(position, DncEntry(value, address.text.toString(), info.text.toString())); Toast.makeText(requireContext(), "DNC updated", Toast.LENGTH_SHORT).show() }
+            else if (!DncDate.isValid(value)) Toast.makeText(requireContext(), "DNC was not updated: date must be MM/YY", Toast.LENGTH_SHORT).show()
+            else { adapter.updateEntry(position, DncEntry(DncDate.normalize(value), address.text.toString(), info.text.toString())); Toast.makeText(requireContext(), "DNC updated", Toast.LENGTH_SHORT).show() }
         }.show()
     }
     private fun save(adapter: DncEntryAdapter) {
         val title = binding.editTitle.text?.toString()?.trim().orEmpty()
         if (title.isEmpty()) { Toast.makeText(requireContext(), "Enter a DNC title", Toast.LENGTH_SHORT).show(); return }
-        val rows = adapter.values().filter { it.date.isNotBlank() || it.address.isNotBlank() || it.supportingInformation.isNotBlank() }
-        if (rows.any { it.date.isNotBlank() && !it.date.matches(Regex("(0[1-9]|1[0-2])/\\d{2}")) }) { Toast.makeText(requireContext(), "Use MM/YY for dates", Toast.LENGTH_SHORT).show(); return }
+        val rows = adapter.values().filter { it.date.isNotBlank() || it.address.isNotBlank() || it.supportingInformation.isNotBlank() }.map { it.copy(date = DncDate.normalize(it.date)) }
+        if (rows.any { it.date.isNotBlank() && !DncDate.isValid(it.date) }) { Toast.makeText(requireContext(), "Use MM/YY for dates", Toast.LENGTH_SHORT).show(); return }
         val file = currentTextFile?.copy(title = title, mapNo = binding.editMapNo.text?.toString()?.trim().orEmpty(), entriesJson = DncEntryCodec.encode(rows), lastModified = System.currentTimeMillis()) ?: TextFile(title = title, mapNo = binding.editMapNo.text?.toString()?.trim().orEmpty(), entriesJson = DncEntryCodec.encode(rows))
         if (file.id == 0) viewModel.insert(file) else viewModel.update(file)
         saved = true
