@@ -14,8 +14,8 @@ android {
         targetSdk = 35
         // Keep this value in step with each distributed build; the Settings
         // screen reads it directly from BuildConfig.
-        versionCode = 122
-        versionName = "0.9.32"
+        versionCode = 126
+        versionName = "0.9.36"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

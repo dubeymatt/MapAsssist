@@ -100,7 +100,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="96dp"
+        android:layout_marginBottom="16dp"
         android:text="@string/add_dnc"
         android:textColor="@color/on_primary"
         app:backgroundTint="@color/primary"

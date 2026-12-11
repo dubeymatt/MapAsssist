@@ -18,8 +18,11 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.lifecycleScope
 import com.example.mapasssist.databinding.ActivityMainBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -39,6 +42,14 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(if (getSharedPreferences("map_assist", 0).getBoolean("dark_mode", false)) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        lifecycleScope.launch(Dispatchers.IO) { MapFolder.ensureExists(applicationContext) }
+        // The tab bar can be taller on devices with display scaling, larger
+        // fonts, or navigation insets. Position the FAB from its actual top
+        // edge instead of relying on a fixed dp approximation.
+        binding.root.post { positionAddFabAboveTabBar() }
+        binding.bottomNavigation.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            positionAddFabAboveTabBar()
+        }
         applyAccent()
         getSharedPreferences("map_assist", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(sharedSyncListener)
         // Do not replay a past success merely because this activity was
@@ -104,6 +115,7 @@ class MainActivity : AppCompatActivity() {
             }
             binding.addFab.visibility = if (isDncPage) View.VISIBLE else View.GONE
             binding.bottomNavigation.visibility = if (isTabPage) View.VISIBLE else View.GONE
+            binding.root.post { positionAddFabAboveTabBar() }
             binding.toolbar.navigationIcon = if (isTabPage) null else getDrawable(R.drawable.ic_back)
             val toolbarTitle = when (destination.id) {
                 R.id.FirstFragment -> getString(R.string.app_name)
@@ -143,6 +155,19 @@ class MainActivity : AppCompatActivity() {
             .setDuration(210)
             .setInterpolator(FastOutSlowInInterpolator())
             .start()
+    }
+
+    /** Keeps the Add DNC button a fixed gap above the app's bottom tab bar. */
+    private fun positionAddFabAboveTabBar() {
+        if (!::binding.isInitialized || binding.root.height == 0) return
+        val tabBarTop = binding.bottomNavigation.top
+        if (tabBarTop <= 0) return
+        val desiredBottomMargin = (binding.root.height - tabBarTop).coerceAtLeast(0) + dp(16)
+        val params = binding.addFab.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        if (params.bottomMargin != desiredBottomMargin) {
+            params.bottomMargin = desiredBottomMargin
+            binding.addFab.layoutParams = params
+        }
     }
     override fun onSupportNavigateUp(): Boolean {
         val navController = findNavController(R.id.nav_host_fragment_content_main)
